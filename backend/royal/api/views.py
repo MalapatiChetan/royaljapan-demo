@@ -16,6 +16,10 @@ from email.mime.image import MIMEImage
 from django.conf import settings
 stripe.api_key = "sk_test_2510"
 
+from pathlib import Path
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
+
 # from django.db import connection
 from rest_framework.views import APIView
 
@@ -583,3 +587,36 @@ def random_with_N_digits(n):
     range_start = 10**(n-1)
     range_end = (10**n)-1
     return str(randint(range_start, range_end))
+
+# ---------------------------------------------------------
+# Health & Version Endpoint (Task B)
+# ---------------------------------------------------------
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def healthz(request):
+    try:
+        # ✅ 1. Try environment variable
+        version = os.getenv("APP_VERSION")
+
+        # ✅ 2. Fallback to VERSION file
+        if not version:
+            version_file = Path(settings.BASE_DIR) / "VERSION"
+            if version_file.exists():
+                version = version_file.read_text().strip()
+            else:
+                version = "unknown"
+
+        response = {
+            "status": "ok",
+            "version": version
+        }
+        return Response(response, status=status.HTTP_200_OK)
+
+    except Exception:
+        # ✅ 3. Error fallback, just like Stripe webhook style
+        response = {
+            "status": "error",
+            "message": "Failed to read version"
+        }
+        return Response(response, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

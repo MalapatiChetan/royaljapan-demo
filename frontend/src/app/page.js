@@ -19,20 +19,32 @@ function TopPage() {
     localStorage.setItem("userID", id);
   }, [id]);
   const [products, setProducts] = useState([]);
-  useEffect(() => {
-    getUserData(id);
-  }, []);
+  const [loading, setLoading] = useState(true); // ✅ Loading state
+  const [error, setError] = useState(""); // ✅ Error state
 
-  const getUserData = (id) => {
-    let config = {
-      method: "get",
-      url: `${baseurl}/api/user-products/${id}`,
-    };
-    axios(config)
-      .then(async (response) => {
-        setProducts(response.data.products);
-      })
-      .catch((err) => {});
+  useEffect(() => {
+    localStorage.setItem("userID", id);
+    getUserData(id);
+  }, [id]);
+
+  const getUserData = async (id) => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const res = await axios.get(`${baseurl}/api/user-products/${id}`);
+
+      if (res?.data?.products && res.data.products.length > 0) {
+        setProducts(res.data.products);
+      } else {
+        setProducts([]); // ✅ Empty state
+      }
+    } catch (err) {
+      console.error(err);
+      setError("商品を読み込めませんでした。時間をおいて再試行してください。");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -120,28 +132,52 @@ function TopPage() {
         <section className="list">
           <div className="list-title">全ての商品</div>
           <div className="contain">
-            {products.map((item, index) => (
-              <div className="list-item" key={index}>
-                <div className="list-item-thumb">
-                  <Image width={300} height={300} src={item.image} alt="" />
-                </div>
-                <h3 className="list-item-title">{item.title}</h3>
-                <div className="list-item-package">{item.package}</div>
-                <p className="list-item-content">{item.description}</p>
-                <div className="list-item-price">
-                  <div className="wrap">
-                    <div className="list-item-price-title">特別限定価格</div>
-                    <p>
-                      {parseInt(item.price_sell)
-                        .toLocaleString("en-US")
-                        .toString()}{" "}
-                      <span>(税込)</span>
-                    </p>
+            {loading && (
+              <p
+                style={{
+                  textAlign: "center",
+                  padding: "20px",
+                  fontSize: "18px",
+                }}
+              >
+                Loading...
+              </p>
+            )}
+            {error && !loading && (
+              <p style={{ textAlign: "center", padding: "20px", color: "red" }}>
+                {error}
+              </p>
+            )}
+            {!loading && !error && products.length === 0 && (
+              <p style={{ textAlign: "center", padding: "20px" }}>
+                商品が見つかりません。
+              </p>
+            )}
+            {!loading &&
+              !error &&
+              products.length > 0 &&
+              products.map((item, index) => (
+                <div className="list-item" key={index}>
+                  <div className="list-item-thumb">
+                    <Image width={300} height={300} src={item.image} alt="" />
                   </div>
-                  <a href={`/products/${id}/${item.id}`}>今すぐ購入する</a>
+                  <h3 className="list-item-title">{item.title}</h3>
+                  <div className="list-item-package">{item.package}</div>
+                  <p className="list-item-content">{item.description}</p>
+                  <div className="list-item-price">
+                    <div className="wrap">
+                      <div className="list-item-price-title">特別限定価格</div>
+                      <p>
+                        {parseInt(item.price_sell)
+                          .toLocaleString("en-US")
+                          .toString()}{" "}
+                        <span>(税込)</span>
+                      </p>
+                    </div>
+                    <a href={`/products/${id}/${item.id}`}>今すぐ購入する</a>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
           </div>
         </section>
         <section className="social">
